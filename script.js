@@ -5,7 +5,6 @@ const result = document.getElementById('result');
 const more = document.getElementById('more');
 
 const apiURL = 'https://api.lyrics.ovh';
-const proxyURL = 'https://corsproxy.io/?url=';
 
 let lastResults = null;
 
@@ -30,16 +29,24 @@ async function searchSongs(term) {
   }
 }
 
-// Get previous and next songs
-async function getMoreSongs(url) {
+// Get previous and next songs (uses JSONP because Deezer blocks fetch)
+function getMoreSongs(url) {
   showMessage('Loading more songs...');
-  try {
-    const res = await fetch(proxyURL + encodeURIComponent(url));
-    const data = await res.json();
-    showDataSafe(data);
-  } catch (err) {
-    showMessage('Could not load more songs. Please try again.');
-  }
+
+  const link = new URL(url.replace('http://', 'https://'));
+  link.searchParams.set('output', 'jsonp');
+  link.searchParams.set('callback', 'showMoreSongs');
+
+  const script = document.createElement('script');
+  script.src = link;
+  script.onload = () => script.remove();
+  script.onerror = () => showMessage('Could not load more songs. Please try again.');
+  document.body.append(script);
+}
+
+// Deezer calls this function with the next page of songs
+function showMoreSongs(data) {
+  showDataSafe(data);
 }
 
 // Show song and artist in the DOM
